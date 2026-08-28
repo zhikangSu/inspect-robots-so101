@@ -164,6 +164,13 @@ raises `EmbodimentFault` with instructions to use a real TTY or inject
   defaults are conservative placeholders: joints ±180° in degree mode or ±100
   in normalized mode, with the gripper at 0–100 in both modes).
 - **Use `ClampApprover`** on hardware for a second layer.
+- **Review whole chunks before they execute when an agent is in the loop.** Wrap
+  `LeRobotPolicy` in `ReviewedLeRobotPolicy` and pass a reviewer that sees the
+  observation and the full proposed chunk. It may approve a prefix or reject;
+  rejection emits one current-position hold action carrying `request_stop`, so
+  no proposed action reaches the arm. A reviewer that revalidates the rig after
+  a slow decision can supply the newer measured `hold_state`. Decisions are
+  readable afterwards via `transcript()`.
 - **Native units, no renormalization.** The embodiment commands the policy
   output verbatim after the clamp. Set the same `use_degrees` value on
   `SOArmConfig` and `LeRobotPolicyConfig`: `True` uses degrees for arm joints,

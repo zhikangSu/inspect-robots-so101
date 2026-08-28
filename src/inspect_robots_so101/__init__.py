@@ -20,6 +20,7 @@ from inspect_robots_so101.operator import OperatorIO
 from inspect_robots_so101.packing import MOTORS, STATE_KEY, TOTAL_DIM, from_obs_dict, to_action_dict
 from inspect_robots_so101.policy import LeRobotPolicy
 from inspect_robots_so101.preflight import build, run_preflight
+from inspect_robots_so101.review import ChunkReviewDecision, ReviewedLeRobotPolicy
 
 try:
     from importlib.metadata import PackageNotFoundError
@@ -33,9 +34,11 @@ __all__ = [
     "MOTORS",
     "STATE_KEY",
     "TOTAL_DIM",
+    "ChunkReviewDecision",
     "LeRobotPolicy",
     "LeRobotPolicyConfig",
     "OperatorIO",
+    "ReviewedLeRobotPolicy",
     "SOArmConfig",
     "SOArmEmbodiment",
     "build",
