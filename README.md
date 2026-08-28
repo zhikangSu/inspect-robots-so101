@@ -128,6 +128,10 @@ print(log.status, log.results.metrics)
 
 (Equivalently, wrap the `eval(...)` in `try: ... finally: emb.close()`.)
 
+`emb.observe_now()` returns a fresh state and camera snapshot without
+commanding motion, for a grader, a calibration script, or a wait loop that
+needs a current frame between rollout steps.
+
 Pressing the end-episode key terminates with
 `termination_reason="operator_end"`. The embodiment itself asks no grading
 questions. On attended CLI runs, the framework then asks once per trial for a

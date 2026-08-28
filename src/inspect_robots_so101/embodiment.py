@@ -225,6 +225,10 @@ class SOArmEmbodiment:
             )
         return StepResult(observation=obs, terminated=False, info=settle_info)
 
+    def observe_now(self) -> Observation:
+        """Capture a fresh state and camera snapshot without commanding motion."""
+        return self._observe(self._instruction)
+
     def close(self) -> None:
         """Disconnect and release the driver (no-op if never connected).
 

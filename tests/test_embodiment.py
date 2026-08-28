@@ -67,6 +67,15 @@ def test_reset_without_home_pose_issues_no_command() -> None:
     assert drv.commands == []
 
 
+def test_observe_now_refreshes_without_commanding_motion() -> None:
+    emb, drv, _ = _build()
+    emb.reset(Scene(id="s", instruction="x"))
+    refreshed = emb.observe_now()
+    assert refreshed.instruction == "x"
+    assert drv.observation_reads == 2
+    assert drv.commands == []
+
+
 def test_step_clamps_to_limits() -> None:
     emb, drv, _ = _build()
     emb.reset(Scene(id="s", instruction="x"))
