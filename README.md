@@ -186,7 +186,7 @@ raises `EmbodimentFault` with instructions to use a real TTY or inject
 ## Configuration
 
 `SOArmConfig`: `port`, `robot_type`, `robot_id`, `calibration_dir`, `cameras`,
-`camera_configs`, `control_hz`, `cam_height/width`, `joint_low/high`,
+`camera_configs`, `control_hz`, `cam_height/width`, `camera_shapes`, `joint_low/high`,
 `home_pose` (requires `max_relative_target`), `joints_are_delta`, `use_degrees`
 (defaults to `True`), `max_relative_target`, `disable_torque_on_disconnect`,
 `settle_tolerance` (default `None`), `settle_timeout_s` (default `1.0`),
@@ -195,7 +195,9 @@ raises `EmbodimentFault` with instructions to use a real TTY or inject
 at lerobot v0.5.x both names alias the same driver class, so it changes no
 runtime behavior.
 `LeRobotPolicyConfig`: `pretrained_path`, `policy_type`, `device`, `cameras`,
-`state_key`, `chunk_size`, `cam_height/width`, `use_degrees`. Set its
+`state_key`, `chunk_size`, `cam_height/width`, `camera_shapes`, `use_degrees`.
+`camera_shapes` maps a camera name to its own `(height, width)` when a rig mixes
+resolutions; cameras it omits keep `cam_height/cam_width`. Set its
 `use_degrees` value to match the embodiment.
 
 Scalar knobs are settable from the CLI:

@@ -42,7 +42,7 @@ from inspect_robots.scene import Scene
 from inspect_robots.types import OPERATOR_END, Action, Observation, StepResult
 
 from inspect_robots_so101 import packing
-from inspect_robots_so101.config import SOArmConfig, action_box, observation_space
+from inspect_robots_so101.config import SOArmConfig, action_box, camera_shape, observation_space
 from inspect_robots_so101.operator import OperatorIO, default_poll_end
 
 if TYPE_CHECKING:
@@ -172,6 +172,7 @@ class SOArmEmbodiment:
                 self._cfg.cam_width,
                 self._cfg.cameras,
                 use_degrees=self._cfg.use_degrees,
+                camera_shapes=self._cfg.camera_shapes,
             ),
             control_hz=self._cfg.control_hz,
             is_simulated=False,
@@ -334,8 +335,11 @@ class SOArmEmbodiment:
         state = packing.from_obs_dict(raw)
         self._last_state = state
         images = {cam: np.asarray(raw[cam], dtype=np.uint8) for cam in self._cfg.cameras}
-        expected = (self._cfg.cam_height, self._cfg.cam_width, 3)
         for name, img in images.items():
+            height, width = camera_shape(
+                name, self._cfg.cam_height, self._cfg.cam_width, self._cfg.camera_shapes
+            )
+            expected = (height, width, 3)
             if img.shape != expected:
                 raise ValueError(f"camera {name!r} returned shape {img.shape}, expected {expected}")
         return Observation(

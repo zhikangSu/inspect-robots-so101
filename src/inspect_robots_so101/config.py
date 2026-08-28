@@ -11,6 +11,7 @@ Inspect Robots CLI only forwards scalar ``key=value`` pairs.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
@@ -75,6 +76,10 @@ class SOArmConfig(_FromKwargs):
     control_hz: float = 30.0
     cam_height: int = 480
     cam_width: int = 640
+    # Optional per-camera (height, width) overrides. Real multi-camera rigs often
+    # mix a cropped portrait view with 640x480 views; declaring one global shape
+    # would make compatibility pass while lying about the actual observation.
+    camera_shapes: Mapping[str, tuple[int, int]] | None = None
     # The degree tuples are identity sentinels as well as the public defaults.
     # __post_init__ replaces only omitted defaults in normalized mode, preserving
     # explicit calibrated tuples in either mode.
@@ -98,6 +103,7 @@ class SOArmConfig(_FromKwargs):
     camera_configs: Any = None
 
     def __post_init__(self) -> None:
+        _validate_camera_shapes(self.cameras, self.camera_shapes)
         if not self.use_degrees:
             if self.joint_low is _DEGREE_LOW:
                 object.__setattr__(self, "joint_low", _NORMALIZED_LOW)
@@ -162,6 +168,7 @@ class LeRobotPolicyConfig(_FromKwargs):
     chunk_size: int = 50
     cam_height: int = 480
     cam_width: int = 640
+    camera_shapes: Mapping[str, tuple[int, int]] | None = None
     # Must match SOArmConfig.use_degrees so the policy's declared observation
     # contract reflects the motor positions it receives.
     use_degrees: bool = True
@@ -169,6 +176,7 @@ class LeRobotPolicyConfig(_FromKwargs):
     def __post_init__(self) -> None:
         if self.chunk_size < 1:
             raise ValueError(f"chunk_size must be >= 1, got {self.chunk_size}")
+        _validate_camera_shapes(self.cameras, self.camera_shapes)
 
 
 # The action *semantics* both the policy and the embodiment declare. Compatibility
@@ -182,9 +190,44 @@ ACTION_SEMANTICS = ActionSemantics(
 )
 
 
-def camera_specs(height: int, width: int, names: tuple[str, ...]) -> tuple[CameraSpec, ...]:
-    """Build CameraSpecs for the given names at one resolution (single source of truth)."""
-    return tuple(CameraSpec(name=n, height=height, width=width, channels=3) for n in names)
+def _validate_camera_shapes(
+    names: tuple[str, ...], shapes: Mapping[str, tuple[int, int]] | None
+) -> None:
+    """Reject unknown camera names and non-positive per-camera dimensions."""
+    if shapes is None:
+        return
+    unknown = set(shapes) - set(names)
+    if unknown:
+        raise ValueError(f"camera_shapes contains unknown camera(s): {sorted(unknown)}")
+    invalid = {name: shape for name, shape in shapes.items() if len(shape) != 2 or min(shape) < 1}
+    if invalid:
+        raise ValueError(f"camera_shapes must contain positive (height, width) pairs: {invalid}")
+
+
+def camera_shape(
+    name: str,
+    height: int,
+    width: int,
+    shapes: Mapping[str, tuple[int, int]] | None,
+) -> tuple[int, int]:
+    """Resolve one camera's declared height and width."""
+    if shapes is None:
+        return height, width
+    return shapes.get(name, (height, width))
+
+
+def camera_specs(
+    height: int,
+    width: int,
+    names: tuple[str, ...],
+    shapes: Mapping[str, tuple[int, int]] | None = None,
+) -> tuple[CameraSpec, ...]:
+    """Build camera specs with optional per-camera shape overrides."""
+    return tuple(
+        CameraSpec(name=name, height=shape[0], width=shape[1], channels=3)
+        for name in names
+        for shape in (camera_shape(name, height, width, shapes),)
+    )
 
 
 def action_box(
@@ -202,10 +245,11 @@ def observation_space(
     names: tuple[str, ...],
     *,
     use_degrees: bool = True,
+    camera_shapes: Mapping[str, tuple[int, int]] | None = None,
 ) -> ObservationSpace:
     """Build cameras and packed motor state in the configured native units."""
     return ObservationSpace(
-        cameras=camera_specs(height, width, names),
+        cameras=camera_specs(height, width, names, camera_shapes),
         state_keys=frozenset({STATE_KEY}),
         state=packing.state_spec(use_degrees=use_degrees),
     )

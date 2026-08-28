@@ -36,7 +36,12 @@ from inspect_robots.scene import Scene
 from inspect_robots.types import Action, ActionChunk, Observation
 
 from inspect_robots_so101 import packing
-from inspect_robots_so101.config import LeRobotPolicyConfig, action_box, observation_space
+from inspect_robots_so101.config import (
+    LeRobotPolicyConfig,
+    action_box,
+    camera_shape,
+    observation_space,
+)
 
 # A RAW robot-style observation dict -> an (N, action_dim) action-chunk array.
 # Keys: "<motor>.pos" floats (packing.motor_keys()), camera frames keyed by the
@@ -83,7 +88,8 @@ def _hw_observation_features(cfg: LeRobotPolicyConfig) -> dict[str, Any]:
     """
     features: dict[str, Any] = dict.fromkeys(packing.motor_keys(), float)
     for cam in cfg.cameras:
-        features[cam] = (cfg.cam_height, cfg.cam_width, 3)
+        height, width = camera_shape(cam, cfg.cam_height, cfg.cam_width, cfg.camera_shapes)
+        features[cam] = (height, width, 3)
     return features
 
 
@@ -168,6 +174,7 @@ class LeRobotPolicy:
                 self._cfg.cam_width,
                 self._cfg.cameras,
                 use_degrees=self._cfg.use_degrees,
+                camera_shapes=self._cfg.camera_shapes,
             ),
             # Intentionally None: advertising a rate would trip a (harmless) compat
             # control_rate warning. The embodiment paces the rollout.
@@ -197,8 +204,9 @@ class LeRobotPolicy:
             images = {cam: observation.images[cam] for cam in cfg.cameras}
         except KeyError as exc:
             raise ValueError(f"observation missing camera {exc} for lerobot policy") from exc
-        expected = (cfg.cam_height, cfg.cam_width, 3)
         for name, img in images.items():
+            height, width = camera_shape(name, cfg.cam_height, cfg.cam_width, cfg.camera_shapes)
+            expected = (height, width, 3)
             if img.shape != expected:
                 raise ValueError(f"camera {name!r} returned shape {img.shape}, expected {expected}")
         if cfg.state_key not in observation.state:

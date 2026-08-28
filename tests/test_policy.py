@@ -70,6 +70,23 @@ def test_normalized_info_declares_normalized_state() -> None:
     assert state is not None and state.fields[0].unit == "normalized"
 
 
+def test_per_camera_shapes_are_declared_and_used_by_policy() -> None:
+    cfg = LeRobotPolicyConfig(
+        cameras=("fixed", "wrist"),
+        camera_shapes={"fixed": (505, 480), "wrist": (480, 640)},
+    )
+    pol = LeRobotPolicy(cfg, predict_fn=lambda _obs: np.zeros((1, 6)))
+    specs = {cam.name: (cam.height, cam.width) for cam in pol.info.observation_space.cameras}
+    assert specs == {"fixed": (505, 480), "wrist": (480, 640)}
+
+
+def test_config_rejects_unknown_camera_overrides() -> None:
+    with pytest.raises(ValueError, match="unknown camera"):
+        LeRobotPolicyConfig(camera_shapes={"wrist": (480, 640)})
+    with pytest.raises(ValueError, match="positive"):
+        LeRobotPolicyConfig(camera_shapes={"front": (0, 640)})
+
+
 def test_act_builds_raw_lerobot_obs_and_chunk() -> None:
     actions = np.arange(2 * 6, dtype=float).reshape(2, 6)
     predict, captured = _fake_predict(actions)
